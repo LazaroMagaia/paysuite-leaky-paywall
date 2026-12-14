@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring
+          coverage: none
+          tools: composer
+
+      - uses: ramsey/composer-install@v3
+
+      - name: Correr testes antes de publicar
+        run: composer test
+
+      - name: Verificar que a tag coincide com a versão do plugin
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(grep -m1 -E '^[[:space:]/*#]*Version:' leaky-paywall-paysuite.php | sed -E 's/^.*Version:[[:space:]]*//' | tr -d '[:space:]' || true)
+          echo "tag=$TAG plugin=$VERSION"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Nenhuma linha 'Version:' em leaky-paywall-paysuite.php. Primeiras linhas do ficheiro:"
+            head -20 leaky-paywall-paysuite.php
+            exit 1
+          fi
+          test "$TAG" = "$VERSION" || { echo "::error::A tag ($TAG) não coincide com o Version do plugin ($VERSION)"; exit 1; }
+
+      - name: Construir o zip
+        run: |
+          mkdir -p build/leaky-paywall-paysuite
+          rsync -a ./ build/leaky-paywall-paysuite/ \
+            --exclude '.git' --exclude '.github' --exclude 'tests' \
+            --exclude 'vendor' --exclude 'build' --exclude 'composer.*' \
+            --exclude 'phpunit.xml.dist' --exclude 'phpcs.xml.dist' \
+            --exclude '.gitignore' --exclude '.phpunit.result.cache'
+          cd build && zip -r ../leaky-paywall-paysuite.zip leaky-paywall-paysuite
+
+      - name: Publicar release no GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: leaky-paywall-paysuite.zip
+          generate_release_notes: true

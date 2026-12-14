@@ -1,9 +1,17 @@
 <?php
 /**
- * Plugin Name: Leaky Paywall – PaySuite
- * Description: Adiciona o PaySuite (M-Pesa, e-Mola, cartão) como meio de pagamento no Leaky Paywall. Pagamentos únicos (sem recorrência).
- * Version:     0.3.0
- * Requires PHP: 7.4
+ * Plugin Name:       PaySuite for Leaky Paywall
+ * Plugin URI:        https://github.com/LazaroMagaia/paysuite-leaky-paywall
+ * Description:       Aceite pagamentos via PaySuite (M-Pesa, e-Mola, cartão) no Leaky Paywall. Pagamentos únicos em MZN; o subscritor só é ativado depois de o PaySuite confirmar o pagamento por webhook.
+ * Version:           0.3.0
+ * Requires at least: 6.0
+ * Requires PHP:      7.4
+ * Requires Plugins:  leaky-paywall
+ * Author:            PaySuite
+ * Author URI:        https://paysuite.tech
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       lpps
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -485,8 +493,9 @@ function lpps_record_transaction( $user_id, $order, $pid, $ref, $expires ) {
 		'_transaction_id'    => $pid,
 		'_subscriber_id'     => $pid,
 		'_payment_status'    => 'active',
-		'_transaction_status' => 'paid',
-		'_is_recurring'      => 'no',
+        '_transaction_status' => 'paid',
+        '_status'            => 'paid',
+        '_is_recurring'      => 0,
 		'_mode'              => $mode,
 		'_site'              => $order['site'],
 		'_interval'          => $order['length_unit'],
