@@ -256,4 +256,26 @@ class WebhookTest extends TestCase
 
         $this->assertSame('paid', $this->stored()['status']);
     }
+
+    public function invalidos(): array
+    {
+        return array(
+            'valor superior' => array(array(), array('amount' => 150), 'amount_mismatch'),
+            'sem valor' => array(array(), array('amount' => null), 'amount_mismatch'),
+            'pedido em USD' => array(array('currency' => 'USD'), array(), 'currency_mismatch'),
+            'webhook em USD' => array(array(), array('currency' => 'USD'), 'currency_mismatch'),
+        );
+    }
+
+    /** @dataProvider invalidos */
+    public function test_valor_ou_moeda_invalidos_nao_ativam(array $order, array $data, string $error): void
+    {
+        $this->order($order);
+        $r = $this->send($this->event('payment.success', $data));
+
+        $this->assertSame(422, $r['status']);
+        $this->assertSame($error, $r['data']['error']);
+        $this->assertSame('pending', $this->stored()['status']);
+        $this->assertSame(array(), $GLOBALS['lpps_calls']);
+    }
 }

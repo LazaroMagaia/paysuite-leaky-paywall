@@ -57,7 +57,7 @@ The webhook URL is sent with every payment. If your PaySuite dashboard asks for 
 - **Signature check:** every request must carry an `X-Signature` header equal to the HMAC-SHA256 of the raw request body using your webhook secret. Missing or invalid signatures return `401`.
 - **Idempotency:** a payment that was already processed returns `{"received": true, "duplicate": true}` and changes nothing.
 - **Atomic lock per reference:** simultaneous webhooks for the same payment cannot activate a subscriber twice. A competing request gets `409`, so PaySuite retries. Locks older than 60 seconds are treated as abandoned.
-- **Amount check:** if the paid amount is lower than the level price, the webhook returns `422` and the subscriber is not activated.
+- **Amount and currency check:** the order must be in MZN and the paid amount must be present and equal to the order amount. Otherwise the webhook returns `422` and the subscriber is not activated. PaySuite webhooks carry no currency field; if one is sent, it must be MZN.
 - **Failed, cancelled or expired payments** are recorded on the order and never touch the subscriber. A payment that was already marked as paid is never downgraded.
 
 ## Transactions and reports
